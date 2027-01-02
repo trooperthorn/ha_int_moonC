@@ -1,0 +1,28 @@
+name: Validate with hassfest
+# HACS validation (hacs.yaml) runs only on GitHub: hacs/action inspects the
+# repository through the GitHub API and cannot validate a Forgejo repository.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  schedule:
+    - cron: "0 0 * * *"
+
+# A new push to a pull request cancels its outdated run. Every other run gets its
+# own group.
+concurrency:
+  group: hassfest-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout repository
+        uses: https://github.com/actions/checkout@v4
+      - name: ⚡ Run hassfest
+        # The hassfest action shells out to `docker run`, and job containers here have
+        # no Docker socket. Running its image as the step does the same check.
+        uses: docker://ghcr.io/home-assistant/hassfest:latest
